@@ -32,3 +32,23 @@
     (when-not (and (sequential? rows) (every? map? rows))
       (throw (ex-info "The panel must expose an array of entry objects" {})))
     (filterv #(= fields (select-keys % (keys fields))) rows)))
+
+(def health-panel
+  "The host's panel that reports its node loop (SpaceHost.HEALTH_PANEL)."
+  "loop-health")
+
+(defn health
+  "Read a host's node-loop health: state OK, DEGRADED or DOWN (the watchdog escalated), its reasons,
+  the member TTL and keepalive the node judges and is judged by, and the core's seed-link counters:
+  resumes (wakes: a laptop wake, a forward clock step over 30 s, or a loop wake over 30 s late),
+  wakePings, seedPings, linksSilent, seedDials, lateSeedChannels and introductionsUnanswered."
+  [base-url]
+  (let [doc (query base-url :panel health-panel)]
+    (when-not (and (map? doc) (#{"OK" "DEGRADED" "DOWN"} (get doc "state")))
+      (throw (ex-info "The health panel must expose an object with a state of OK, DEGRADED or DOWN" {})))
+    doc))
+
+(defn down?
+  "Whether a health document says the watchdog escalated the host's loop."
+  [doc]
+  (= "DOWN" (get doc "state")))

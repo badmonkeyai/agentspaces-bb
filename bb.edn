@@ -4,6 +4,19 @@
              :task (apply cli/-main *command-line-args*)}
          test {:doc "Run client and CLI tests"
                :task (shell "bb test/client_test.clj")}
+         test-host {:doc "Check the JVM host's event-loop parity on virtual time (JDK 21+, Clojure CLI)"
+                    :requires ([clojure.edn :as edn] [clojure.string :as str] [babashka.fs :as fs])
+                    :task (let [version (-> (edn/read-string (slurp "deps.edn")) :deps
+                                            (get 'ai.badmonkey.agentspaces/agentspaces-space) :mvn/version)
+                                extra (str "{:deps {ai.badmonkey.agentspaces/agentspaces-test-support {:mvn/version \""
+                                           version "\"}}}")
+                                cp (str/trim (:out (shell {:out :string} "clojure" "-Srepro" "-Sdeps" extra "-Spath")))
+                                out "target/host-test"]
+                            (fs/delete-tree out)
+                            (fs/create-dirs out)
+                            (shell "javac" "-Xlint:-options" "-d" out "-cp" cp
+                                   "host/agentspaces/bb/SpaceHost.java" "test/agentspaces/bb/SpaceHostTest.java")
+                            (shell "java" "-cp" (str out java.io.File/pathSeparator cp) "agentspaces.bb.SpaceHostTest"))}
          smoke {:doc "Check two-peer replication over loopback"
                 :task (shell "sh test/replication.sh")}
          package {:doc "Build the Apache-licensed source release"

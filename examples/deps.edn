@@ -1,2 +1,2 @@
-{:deps {ai.badmonkey.agentspaces/agentspaces-console {:mvn/version "0.7.0-SNAPSHOT"}
-        ai.badmonkey.agentspaces/agentspaces-space {:mvn/version "0.7.0-SNAPSHOT"}}}
+{:deps {ai.badmonkey.agentspaces/agentspaces-console {:mvn/version "0.7.0"}
+        ai.badmonkey.agentspaces/agentspaces-space {:mvn/version "0.7.0"}}}
